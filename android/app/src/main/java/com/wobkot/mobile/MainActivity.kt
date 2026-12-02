@@ -135,6 +135,14 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.payload_summary_custom, customCount)
         }
+
+        val embeddedInfo = payloadManager.getEmbeddedPayloadInfo()
+        if (embeddedInfo != null) {
+            binding.tvEmbeddedPayloadInfo.text = getString(R.string.embedded_payload_info_prefix, embeddedInfo)
+            binding.tvEmbeddedPayloadInfo.visibility = View.VISIBLE
+        } else {
+            binding.tvEmbeddedPayloadInfo.visibility = View.GONE
+        }
     }
 
     private fun startServerWithNotificationCheck(port: Int, useHttps: Boolean) {

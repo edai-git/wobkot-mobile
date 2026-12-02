@@ -59,6 +59,12 @@ class PayloadsActivity : AppCompatActivity() {
         binding.btnPickPs5Kexp.setOnClickListener { launchPayloadPicker(PayloadSlot.PS5_KEXP) }
         binding.btnResetPs5Kexp.setOnClickListener { resetPayloadSlot(PayloadSlot.PS5_KEXP) }
 
+        val embeddedInfo = payloadManager.getEmbeddedPayloadInfo()
+        if (embeddedInfo != null) {
+            binding.tvEmbeddedPayloadInfo.text = getString(R.string.embedded_payload_info_prefix, embeddedInfo)
+            binding.tvEmbeddedPayloadInfo.visibility = View.VISIBLE
+        }
+
         renderPayloadStatuses()
     }
 

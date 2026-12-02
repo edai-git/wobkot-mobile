@@ -26,6 +26,7 @@
     <string name="payloads_page_desc">Override built-in payloads from phone storage without rebuilding the APK. Changes apply immediately.</string>
     <string name="payload_summary_builtin">All built-in (embedded)</string>
     <string name="payload_summary_custom">%1$d custom active</string>
+    <string name="embedded_payload_info_prefix">Embedded:\n%1$s</string>
     <string name="btn_manage">Manage</string>
     <string name="payload_ps4_label">PS4 payload.bin</string>
     <string name="payload_ps5_elf_label">PS5 elfldr.elf</string>

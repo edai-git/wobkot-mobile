@@ -40,6 +40,11 @@ if [ -f "${WORKSPACE}/plan/payload/ps5/kexp.bin" ]; then
   echo "    Embedded PS5 payload: plan/payload/ps5/kexp.bin -> src/ps5/kexp.bin"
 fi
 
+if [ -f "${WORKSPACE}/plan/payload/readme.txt" ]; then
+  tr -d '\r' < "${WORKSPACE}/plan/payload/readme.txt" > "${ASSETS_DIR}/payload-info.txt"
+  echo "    Embedded payload info: plan/payload/readme.txt -> assets/payload-info.txt"
+fi
+
 # Generate file list for HTML5 AppCache (/cache.manifest)
 (
   cd "${WWW_DIR}"

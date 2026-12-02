@@ -30,6 +30,16 @@
                 android:text="@string/payloads_page_desc"
                 android:textSize="13sp" />
 
+            <TextView
+                android:id="@+id/tvEmbeddedPayloadInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:alpha="0.85"
+                android:fontFamily="monospace"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <!-- PS4 payload.bin -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"

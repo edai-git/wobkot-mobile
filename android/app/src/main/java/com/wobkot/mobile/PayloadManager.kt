@@ -127,6 +127,17 @@ class PayloadManager(private val context: Context) {
         }
     }
 
+    fun getEmbeddedPayloadInfo(): String? {
+        return try {
+            context.assets.open(EMBEDDED_INFO_ASSET)
+                .bufferedReader()
+                .use { it.readText().trim() }
+                .takeIf { it.isNotEmpty() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun resolveDisplayName(uri: Uri): String? {
         return context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->
@@ -144,5 +155,6 @@ class PayloadManager(private val context: Context) {
     companion object {
         private const val OVERRIDE_DIR_NAME = "custom_payloads"
         private const val PREFS_NAME = "wobkot_payload_prefs"
+        private const val EMBEDDED_INFO_ASSET = "payload-info.txt"
     }
 }
