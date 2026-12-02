@@ -1,5 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Wobkot Host</string>
-    <string name="build_info_placeholder">Skeleton build (commit: %1$s)</string>
+    <string name="build_commit_label">Build commit: %1$s</string>
+
+    <string name="status_running">RUNNING</string>
+    <string name="status_stopped">STOPPED</string>
+
+    <string name="section_config">Server Configuration</string>
+    <string name="label_port">Port (1024 - 65535)</string>
+    <string name="label_https">Enable HTTPS (TLS / localhost.pem)</string>
+    <string name="btn_start">Start</string>
+    <string name="btn_stop">Stop</string>
+
+    <string name="section_link">Server URL</string>
+    <string name="link_placeholder">Start the server to generate link</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_open">Open</string>
+    <string name="btn_refresh_ip">Refresh IP</string>
+    <string name="other_urls_prefix">Other interfaces:\n%1$s</string>
+    <string name="qr_content_desc">QR code for server URL</string>
+    <string name="qr_caption">Scan QR to open URL</string>
+
+    <string name="section_payloads">Custom Payloads (Optional)</string>
+    <string name="payload_ps4_label">PS4 payload.bin</string>
+    <string name="payload_ps5_elf_label">PS5 elfldr.elf</string>
+    <string name="payload_ps5_kexp_label">PS5 kexp.bin</string>
+    <string name="payload_status_builtin">Built-in (embedded)</string>
+    <string name="payload_status_custom">Custom: %1$s (%2$s)</string>
+    <string name="btn_pick">Pick</string>
+    <string name="btn_reset">Reset</string>
+    <string name="toast_payload_updated">Updated %1$s: %2$s</string>
+    <string name="toast_payload_reset">Reset %1$s to built-in</string>
+    <string name="toast_payload_error">Failed to load payload: %1$s</string>
+
+    <string name="section_logs">Server Log</string>
+    <string name="btn_clear">Clear</string>
+    <string name="log_empty">No logs yet. Tap Start to launch the server.</string>
+
+    <string name="error_invalid_port">Port must be between 1024 and 65535</string>
+    <string name="toast_url_copied">Copied: %1$s</string>
+    <string name="toast_no_browser">No browser app found to open URL</string>
+
+    <string name="notification_channel_name">Wobkot Host Server</string>
+    <string name="notification_channel_desc">Keeps the local Wobkot HTTP/HTTPS server running in the background</string>
 </resources>

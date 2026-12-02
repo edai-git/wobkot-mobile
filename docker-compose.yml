@@ -4,6 +4,12 @@ services:
       context: .
       dockerfile: docker/Dockerfile.android
     image: wobkot-android-builder:latest
+    environment:
+      - BUILD_TYPE=${BUILD_TYPE:-debug}
+      - RELEASE_STORE_FILE=${RELEASE_STORE_FILE:-}
+      - RELEASE_STORE_PASSWORD=${RELEASE_STORE_PASSWORD:-}
+      - RELEASE_KEY_ALIAS=${RELEASE_KEY_ALIAS:-}
+      - RELEASE_KEY_PASSWORD=${RELEASE_KEY_PASSWORD:-}
     volumes:
       - .:/workspace
       - wobkot-gradle-cache:/root/.gradle

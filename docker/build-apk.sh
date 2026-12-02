@@ -7,10 +7,12 @@ ASSETS_DIR="${ANDROID_DIR}/app/src/main/assets"
 WWW_DIR="${ASSETS_DIR}/www"
 CERT_DIR="${ASSETS_DIR}/cert"
 DIST_DIR="${WORKSPACE}/dist"
+BUILD_TYPE="${BUILD_TYPE:-debug}"
 
 echo "==> [1/4] Reading Git commit metadata..."
 GIT_COMMIT="$(git -C "${WORKSPACE}" rev-parse --short HEAD 2>/dev/null || echo "unknown")"
 echo "    GIT_COMMIT=${GIT_COMMIT}"
+echo "    BUILD_TYPE=${BUILD_TYPE}"
 
 echo "==> [2/4] Preparing web assets and payloads..."
 rm -rf "${WWW_DIR}" "${CERT_DIR}"
@@ -51,11 +53,70 @@ else
   echo "    WARNING: localhost.pem not found; HTTPS keystore was not generated."
 fi
 
-echo "==> [4/4] Building Android Debug APK with Gradle..."
+GRADLE_TASKS=("testDebugUnitTest")
+GRADLE_PROPS=("-PGIT_COMMIT=${GIT_COMMIT}")
+
+prepare_release_keystore() {
+  local store_file="${RELEASE_STORE_FILE:-${ANDROID_DIR}/release-keystore.jks}"
+  local store_pass="${RELEASE_STORE_PASSWORD:-wobkot123}"
+  local key_alias="${RELEASE_KEY_ALIAS:-wobkot}"
+  local key_pass="${RELEASE_KEY_PASSWORD:-${store_pass}}"
+
+  if [ ! -f "${store_file}" ]; then
+    echo "    Generating release keystore at ${store_file}..."
+    keytool -genkeypair -v \
+      -keystore "${store_file}" \
+      -storepass "${store_pass}" \
+      -alias "${key_alias}" \
+      -keypass "${key_pass}" \
+      -keyalg RSA \
+      -keysize 2048 \
+      -validity 10000 \
+      -dname "CN=Wobkot Mobile, OU=Dev, O=Wobkot, L=Local, ST=Local, C=ID" > /dev/null 2>&1
+  else
+    echo "    Using existing release keystore at ${store_file}"
+  fi
+
+  GRADLE_PROPS+=(
+    "-PRELEASE_STORE_FILE=${store_file}"
+    "-PRELEASE_STORE_PASSWORD=${store_pass}"
+    "-PRELEASE_KEY_ALIAS=${key_alias}"
+    "-PRELEASE_KEY_PASSWORD=${key_pass}"
+  )
+}
+
+case "${BUILD_TYPE}" in
+  debug)
+    GRADLE_TASKS+=("assembleDebug")
+    ;;
+  release)
+    prepare_release_keystore
+    GRADLE_TASKS+=("assembleRelease")
+    ;;
+  all)
+    prepare_release_keystore
+    GRADLE_TASKS+=("assembleDebug" "assembleRelease")
+    ;;
+  *)
+    echo "ERROR: Invalid BUILD_TYPE='${BUILD_TYPE}'. Expected: debug, release, or all."
+    exit 1
+    ;;
+esac
+
+echo "==> [4/4] Running unit tests and building Android APK (${BUILD_TYPE}) with Gradle..."
 cd "${ANDROID_DIR}"
-gradle --no-daemon assembleDebug -PGIT_COMMIT="${GIT_COMMIT}"
+gradle --no-daemon "${GRADLE_TASKS[@]}" "${GRADLE_PROPS[@]}"
 
 mkdir -p "${DIST_DIR}"
-cp "${ANDROID_DIR}/app/build/outputs/apk/debug/app-debug.apk" "${DIST_DIR}/wobkot-debug.apk"
-echo "==> Done! APK written to dist/wobkot-debug.apk"
-ls -lh "${DIST_DIR}/wobkot-debug.apk"
+
+if [ -f "${ANDROID_DIR}/app/build/outputs/apk/debug/app-debug.apk" ] && [[ "${BUILD_TYPE}" == "debug" || "${BUILD_TYPE}" == "all" ]]; then
+  cp "${ANDROID_DIR}/app/build/outputs/apk/debug/app-debug.apk" "${DIST_DIR}/wobkot-debug.apk"
+  echo "==> Debug APK written to dist/wobkot-debug.apk"
+  ls -lh "${DIST_DIR}/wobkot-debug.apk"
+fi
+
+if [ -f "${ANDROID_DIR}/app/build/outputs/apk/release/app-release.apk" ] && [[ "${BUILD_TYPE}" == "release" || "${BUILD_TYPE}" == "all" ]]; then
+  cp "${ANDROID_DIR}/app/build/outputs/apk/release/app-release.apk" "${DIST_DIR}/wobkot-release.apk"
+  echo "==> Signed Release APK written to dist/wobkot-release.apk"
+  ls -lh "${DIST_DIR}/wobkot-release.apk"
+fi
