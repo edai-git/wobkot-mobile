@@ -116,6 +116,17 @@ class PayloadManager(private val context: Context) {
         }
     }
 
+    fun computeSignature(): String {
+        return PayloadSlot.entries.joinToString("|") { slot ->
+            val file = File(overrideDir, slot.localFileName)
+            if (file.exists() && file.isFile) {
+                "${slot.id}:${file.length()}:${file.lastModified()}"
+            } else {
+                "${slot.id}:builtin"
+            }
+        }
+    }
+
     private fun resolveDisplayName(uri: Uri): String? {
         return context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->

@@ -40,6 +40,15 @@ if [ -f "${WORKSPACE}/plan/payload/ps5/kexp.bin" ]; then
   echo "    Embedded PS5 payload: plan/payload/ps5/kexp.bin -> src/ps5/kexp.bin"
 fi
 
+# Generate file list for HTML5 AppCache (/cache.manifest)
+(
+  cd "${WWW_DIR}"
+  find . -type f ! -name 'manifest-files.txt' ! -name 'cache.manifest' \
+    | sed 's|^\./||' \
+    | LC_ALL=C sort > "${WWW_DIR}/manifest-files.txt"
+)
+echo "    Generated manifest-files.txt ($(wc -l < "${WWW_DIR}/manifest-files.txt") entries)"
+
 echo "==> [3/4] Converting localhost.pem to PKCS12 keystore..."
 if [ -f "${WORKSPACE}/localhost.pem" ]; then
   openssl pkcs12 -export \

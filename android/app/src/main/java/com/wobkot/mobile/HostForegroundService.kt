@@ -56,6 +56,7 @@ class HostForegroundService : Service() {
                 assetProvider = payloadManager.createAssetProvider(),
                 port = port,
                 useHttps = useHttps,
+                payloadSignatureProvider = { payloadManager.computeSignature() },
                 onLog = { msg -> ServerState.appendLog(msg) }
             )
             newServer.start()

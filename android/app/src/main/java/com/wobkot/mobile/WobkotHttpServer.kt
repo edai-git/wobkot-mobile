@@ -36,6 +36,7 @@ class WobkotHttpServer(
     val port: Int,
     val useHttps: Boolean,
     private val commit: String = BuildConfig.GIT_COMMIT,
+    private val payloadSignatureProvider: () -> String = { "builtin" },
     private val onLog: (String) -> Unit = {}
 ) {
     constructor(
@@ -43,12 +44,14 @@ class WobkotHttpServer(
         port: Int,
         useHttps: Boolean,
         commit: String = BuildConfig.GIT_COMMIT,
+        payloadSignatureProvider: () -> String = { "builtin" },
         onLog: (String) -> Unit = {}
     ) : this(
         assetProvider = AssetProvider { path -> assets.open(path) },
         port = port,
         useHttps = useHttps,
         commit = commit,
+        payloadSignatureProvider = payloadSignatureProvider,
         onLog = onLog
     )
     private val running = AtomicBoolean(false)
@@ -215,27 +218,50 @@ class WobkotHttpServer(
                 }
 
                 if (decodedPath == "/build.json") {
-                    writeResponse(out, 200, "OK", "application/json; charset=utf-8", buildJsonBytes, isHead)
+                    writeResponse(
+                        out = out,
+                        statusCode = 200,
+                        statusText = "OK",
+                        contentType = "application/json; charset=utf-8",
+                        body = buildJsonBytes,
+                        headOnly = isHead,
+                        cacheable = false
+                    )
                     onLog("$method /build.json -> 200")
+                    return
+                }
+
+                if (decodedPath == "/cache.manifest") {
+                    val manifestBytes = buildCacheManifestBytes()
+                    writeResponse(
+                        out = out,
+                        statusCode = 200,
+                        statusText = "OK",
+                        contentType = "text/cache-manifest; charset=utf-8",
+                        body = manifestBytes,
+                        headOnly = isHead,
+                        cacheable = false
+                    )
+                    onLog("$method /cache.manifest -> 200 (${manifestBytes.size} B)")
                     return
                 }
 
                 val relativePath = normalizeAssetPath(decodedPath)
                 if (relativePath == null) {
-                    writeResponse(out, 403, "Forbidden", "text/plain; charset=utf-8", "Forbidden".toByteArray(), isHead)
+                    writeResponse(out, 403, "Forbidden", "text/plain; charset=utf-8", "Forbidden".toByteArray(), isHead, false)
                     onLog("$method $decodedPath -> 403")
                     return
                 }
 
                 val assetBytes = readAssetBytes("$WWW_ROOT/$relativePath")
                 if (assetBytes == null) {
-                    writeResponse(out, 404, "Not Found", "text/plain; charset=utf-8", "Not Found: $decodedPath".toByteArray(), isHead)
+                    writeResponse(out, 404, "Not Found", "text/plain; charset=utf-8", "Not Found: $decodedPath".toByteArray(), isHead, false)
                     onLog("$method $decodedPath -> 404")
                     return
                 }
 
                 val mimeType = guessMimeType(relativePath)
-                writeResponse(out, 200, "OK", mimeType, assetBytes, isHead)
+                writeResponse(out, 200, "OK", mimeType, assetBytes, isHead, cacheable = true)
                 onLog("$method $decodedPath -> 200 (${assetBytes.size} B)")
             } catch (e: SSLException) {
                 // Common when a client probes HTTP on an HTTPS port or rejects self-signed cert
@@ -262,21 +288,51 @@ class WobkotHttpServer(
         }
     }
 
+    private fun buildCacheManifestBytes(): ByteArray {
+        val listedFiles = readAssetBytes("$WWW_ROOT/$MANIFEST_FILES_LIST")
+            ?.toString(StandardCharsets.UTF_8)
+            ?.lineSequence()
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toList()
+            ?: listOf("index.html", "src/main.js")
+
+        val manifest = buildString {
+            append("CACHE MANIFEST\n")
+            append("# build=").append(buildId).append('\n')
+            append("# payload_sig=").append(payloadSignatureProvider()).append("\n\n")
+            append("CACHE:\n")
+            append("build.json\n")
+            for (file in listedFiles) {
+                append(file).append('\n')
+            }
+            append("\nNETWORK:\n*\n\n")
+            append("FALLBACK:\n")
+            append("src/runtime/worker.js src/runtime/worker.js\n")
+        }
+        return manifest.toByteArray(StandardCharsets.UTF_8)
+    }
+
     private fun writeResponse(
         out: BufferedOutputStream,
         statusCode: Int,
         statusText: String,
         contentType: String,
         body: ByteArray,
-        headOnly: Boolean
+        headOnly: Boolean,
+        cacheable: Boolean = false
     ) {
         val headers = buildString {
             append("HTTP/1.1 ").append(statusCode).append(' ').append(statusText).append("\r\n")
             append("Content-Type: ").append(contentType).append("\r\n")
             append("Content-Length: ").append(body.size).append("\r\n")
-            append("Cache-Control: no-store, no-cache, must-revalidate, max-age=0\r\n")
-            append("Pragma: no-cache\r\n")
-            append("Expires: 0\r\n")
+            if (cacheable) {
+                append("Cache-Control: public, max-age=3600\r\n")
+            } else {
+                append("Cache-Control: no-store, no-cache, must-revalidate, max-age=0\r\n")
+                append("Pragma: no-cache\r\n")
+                append("Expires: 0\r\n")
+            }
             append("X-Build-Id: ").append(buildId).append("\r\n")
             append("Connection: close\r\n")
             append("\r\n")
@@ -307,6 +363,7 @@ class WobkotHttpServer(
 
     companion object {
         private const val WWW_ROOT = "www"
+        private const val MANIFEST_FILES_LIST = "manifest-files.txt"
         private const val KEYSTORE_ASSET_PATH = "cert/keystore.p12"
         private const val KEYSTORE_PASSWORD = "wobkot"
         private const val SOCKET_TIMEOUT_MS = 15_000

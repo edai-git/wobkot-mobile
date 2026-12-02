@@ -55,25 +55,44 @@ class WobkotHttpServerTest {
         )
         server.start()
         try {
-            // 1. Root index.html + anti-cache headers + X-Build-Id
+            // 1. Root index.html + cacheable header + AppCache manifest attribute + X-Build-Id
             val rootConn = URL("http://127.0.0.1:$port/").openConnection() as HttpURLConnection
             assertEquals(200, rootConn.responseCode)
             assertEquals("text/html; charset=utf-8", rootConn.getHeaderField("Content-Type"))
-            assertEquals(
-                "no-store, no-cache, must-revalidate, max-age=0",
-                rootConn.getHeaderField("Cache-Control")
-            )
-            assertEquals("no-cache", rootConn.getHeaderField("Pragma"))
-            assertEquals("0", rootConn.getHeaderField("Expires"))
+            assertEquals("public, max-age=3600", rootConn.getHeaderField("Cache-Control"))
             assertEquals(server.buildId, rootConn.getHeaderField("X-Build-Id"))
             val indexBody = rootConn.inputStream.bufferedReader().readText()
+            assertTrue(indexBody.contains("<html manifest=\"cache.manifest\">"))
             assertTrue(indexBody.contains("<title>Wobkot</title>"))
             rootConn.disconnect()
 
-            // 2. /build.json
+            // 1b. /cache.manifest (AppCache offline manifest)
+            val manifestConn = URL("http://127.0.0.1:$port/cache.manifest").openConnection() as HttpURLConnection
+            assertEquals(200, manifestConn.responseCode)
+            assertEquals("text/cache-manifest; charset=utf-8", manifestConn.getHeaderField("Content-Type"))
+            assertEquals(
+                "no-store, no-cache, must-revalidate, max-age=0",
+                manifestConn.getHeaderField("Cache-Control")
+            )
+            val manifestBody = manifestConn.inputStream.bufferedReader().readText()
+            assertTrue(manifestBody.startsWith("CACHE MANIFEST\n"))
+            assertTrue(manifestBody.contains("index.html\n"))
+            assertTrue(manifestBody.contains("build.json\n"))
+            assertTrue(manifestBody.contains("src/main.js\n"))
+            assertTrue(manifestBody.contains("src/ps4/payload.bin\n"))
+            assertTrue(manifestBody.contains("src/ps5/elfldr.elf\n"))
+            assertTrue(manifestBody.contains("src/ps5/kexp.bin\n"))
+            assertTrue(manifestBody.contains("FALLBACK:\nsrc/runtime/worker.js src/runtime/worker.js"))
+            manifestConn.disconnect()
+
+            // 2. /build.json (non-cacheable metadata)
             val buildConn = URL("http://127.0.0.1:$port/build.json").openConnection() as HttpURLConnection
             assertEquals(200, buildConn.responseCode)
             assertEquals("application/json; charset=utf-8", buildConn.getHeaderField("Content-Type"))
+            assertEquals(
+                "no-store, no-cache, must-revalidate, max-age=0",
+                buildConn.getHeaderField("Cache-Control")
+            )
             val json = JSONObject(buildConn.inputStream.bufferedReader().readText())
             assertEquals(server.buildId, json.getString("id"))
             assertEquals("test123", json.getString("commit"))

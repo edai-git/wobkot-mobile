@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import time
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -35,10 +36,39 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        if self.path.split('?', 1)[0] == '/build.json':
+        path = self.path.split('?', 1)[0]
+        if path == '/build.json':
             body = json.dumps(BUILD).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == '/cache.manifest':
+            files = ['index.html', 'build.json']
+            for root, _, filenames in os.walk('src'):
+                for name in sorted(filenames):
+                    rel = os.path.join(root, name).replace('\\', '/')
+                    files.append(rel)
+            lines = [
+                'CACHE MANIFEST',
+                f'# build={BUILD_ID}',
+                '',
+                'CACHE:',
+                *files,
+                '',
+                'NETWORK:',
+                '*',
+                '',
+                'FALLBACK:',
+                'src/runtime/worker.js src/runtime/worker.js',
+                '',
+            ]
+            body = '\n'.join(lines).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/cache-manifest; charset=utf-8')
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)

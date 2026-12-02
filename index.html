@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html manifest="cache.manifest">
   <head>
     <style>
       html,
@@ -20,6 +20,42 @@
         color: #c1c2c5;
       }
     </style>
+    <script>
+      (function () {
+        if (!window.applicationCache) return;
+        var cache = window.applicationCache;
+        function cacheLog(prefix, msg) {
+          var el = document.getElementById('console');
+          if (!el) return;
+          el.append(prefix + ' [cache] ' + msg + '\n');
+          el.scrollTop = el.scrollHeight;
+        }
+        cache.addEventListener('downloading', function () {
+          cacheLog('[*]', 'Downloading offline cache...');
+        });
+        cache.addEventListener('progress', function (e) {
+          if (e && e.lengthComputable && e.total > 0) {
+            var pct = Math.round((e.loaded / e.total) * 100);
+            cacheLog('[*]', 'Caching ' + e.loaded + '/' + e.total + ' (' + pct + '%)');
+          }
+        });
+        cache.addEventListener('cached', function () {
+          cacheLog('[+]', 'Offline cache complete! You can now disconnect and reopen offline.');
+        });
+        cache.addEventListener('updateready', function () {
+          cacheLog('[+]', 'Offline cache updated! Swapping cache...');
+          try {
+            cache.swapCache();
+          } catch (err) {}
+        });
+        cache.addEventListener('noupdate', function () {
+          cacheLog('[+]', 'Offline cache is up to date.');
+        });
+        cache.addEventListener('error', function () {
+          cacheLog('[*]', 'Running offline (or cache check skipped).');
+        });
+      })();
+    </script>
     <script src="src/main.js" defer></script>
     <title>Wobkot</title>
   </head>

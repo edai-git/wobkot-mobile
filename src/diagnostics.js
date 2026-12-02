@@ -145,16 +145,18 @@ const diag = {
   _params() {
     const out = {};
     const search = typeof location !== 'undefined' && location.search ? location.search : '';
+    const hash = typeof location !== 'undefined' && location.hash ? location.hash.replace(/^#/, '') : '';
+    const raw = search || hash;
 
     if (typeof URLSearchParams !== 'undefined') {
-      const params = new URLSearchParams(search);
+      const params = new URLSearchParams(raw);
       for (const [key, value] of params) {
         out[key] = value;
       }
       return out;
     }
 
-    for (const part of search.replace(/^\?/, '').split('&')) {
+    for (const part of raw.replace(/^\?/, '').split('&')) {
       if (!part) continue;
       const [key, value = ''] = part.split('=');
       out[decodeURIComponent(key)] = decodeURIComponent(value);
@@ -177,7 +179,9 @@ const diag = {
   },
 
   worker_url(name) {
-    return `src/runtime/worker.js?mode=${encodeURIComponent(this.mode)}&run_id=${encodeURIComponent(
+    // Use URL fragment (#) instead of query string (?) so HTML5 AppCache matches
+    // the exact cached 'src/runtime/worker.js' entry when running offline.
+    return `src/runtime/worker.js#mode=${encodeURIComponent(this.mode)}&run_id=${encodeURIComponent(
       this.run_id,
     )}&name=${encodeURIComponent(name)}`;
   },
