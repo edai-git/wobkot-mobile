@@ -4,6 +4,7 @@ const version = {
   console: undefined,
   major: undefined,
   minor: undefined,
+  minor_raw: undefined,
 
   init() {
     const ua = navigator.userAgent;
@@ -19,7 +20,9 @@ const version = {
 
     this.console = Number.parseInt(console, 10);
     this.major = Number.parseInt(major, 10);
+    this.minor_raw = minor;
     this.minor = Number.parseInt(minor, 16);
+    logger.info(`Firmware parsed: console=${this.console} major=${this.major} minor_raw=${minor} minor_hex=${this.minor.toString(16).padStart(2, '0')}`);
   },
   toString() {
     if (this.major === undefined || this.minor === undefined) {
@@ -305,7 +308,7 @@ class BInt {
 
     // Fast path: dividend < divisor
     if (this.hi < value.hi || (this.hi === value.hi && this.lo < value.lo)) {
-      return { q: mk(0, 0), r: mk(this.hi, this.lo) };
+      return { q: BInt.New(0, 0), r: BInt.New(this.hi, this.lo) };
     }
 
     let rh = 0;

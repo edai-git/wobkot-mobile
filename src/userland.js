@@ -1,49 +1,12 @@
 //#region Constants
 const fn = {};
-const structs = new Map();
+const structs = createStructRegistry();
 
 let webkit_base = undefined;
 let libc_base = undefined;
 let libkernel_base = undefined;
 
-const mem = {
-  allocs: new Set(),
-  alloc(len, pair = false) {
-    const ab = new ArrayBuffer(len);
-    this.allocs.add(ab);
-    return pair ? [ab, ab.data()] : ab.data();
-  },
-  free(ab) {
-    return this.allocs.delete(ab);
-  },
-  free_all() {
-    for (const ab of this.allocs) {
-      ab.free(); // fix to avoid crash
-    }
-
-    this.allocs.clear();
-  },
-  copy(dst, src, len) {
-    const src_u8 = new Uint8Array(ArrayBuffer.from(src, len));
-    const dst_u8 = new Uint8Array(ArrayBuffer.from(dst, len));
-
-    dst_u8.set(src_u8);
-  },
-  bset(addr, len, value = 0) {
-    const u8 = new Uint8Array(ArrayBuffer.from(addr, len));
-    u8.fill(value);
-  },
-  strlen(addr, max = 0x7fff) {
-    const u8 = new Uint8Array(ArrayBuffer.from(addr, max));
-
-    const len = u8.indexOf(0);
-    if (len === -1) {
-      throw new Error('not null-terminated string !!');
-    }
-
-    return len;
-  },
-};
+const mem = createMemoryManager();
 
 const arw = {
   leak: { obj: 0 },
@@ -423,7 +386,7 @@ class Stack {
           break;
         default:
           if (!(inst instanceof BInt)) {
-            throw new Error(`Invalid inst of type ${typeof value}`);
+            throw new Error(`Invalid inst of type ${typeof inst}`);
           }
       }
 
@@ -819,7 +782,7 @@ class Struct {
             throw new Error(`Expected ${size} bytes got ${value.buffer.byteLength} !!`);
           }
 
-          mem.copy(addr, value.buffer.getBackingStore(), size);
+          mem.copy(addr, value.buffer.data(), size);
         } else {
           if (type.endsWith('*')) {
             if (!(value instanceof BInt)) {
@@ -1030,6 +993,7 @@ function notify(msg) {
 async function userland_main() {
   logger.info('===USERLAND===');
 
+  validate_impl_stage('ARW');
   arw.init();
   rop.init();
 
@@ -1063,3 +1027,5 @@ const NotificationRequest = new Struct('NotificationRequest', [
   { type: 'Uint8', name: 'unk', count: 1024 },
 ]);
 //#endregion
+
+

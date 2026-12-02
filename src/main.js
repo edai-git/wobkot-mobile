@@ -30,8 +30,12 @@ window.onerror = function (message, source, line, column, error) {
     msg += `\n@${source}:${line}:${column}`;
   }
 
+  if (typeof diag !== 'undefined') {
+    logger.error(`[stage] failure at ${diag.stage} run=${diag.run_id}`);
+  }
+
   logger.error(msg);
-  return true;
+  return false;
 };
 
 window.onunhandledrejection = function (event) {
@@ -41,6 +45,10 @@ window.onunhandledrejection = function (event) {
 
   if (err && err.stack) {
     msg += `\n${err.stack}`;
+  }
+
+  if (typeof diag !== 'undefined') {
+    logger.error(`[stage] failure at ${diag.stage} run=${diag.run_id}`);
   }
 
   logger.error(msg);
@@ -70,25 +78,50 @@ async function load_file(src) {
 }
 
 async function main() {
+  await load_script('src/diagnostics.js');
+  await load_script('src/context.js');
+  exploitContext.reset();
+  await diag.load_build();
+
+  diag.checkpoint('INIT', 'boot');
+
   await load_script('src/misc.js');
+  await load_script('src/manifest.js');
+  await load_script('src/core/bint.js');
+  await load_script('src/core/struct.js');
+  await load_script('src/core/memory.js');
+  await load_script('src/kernel/validate.js');
+  await load_script('src/kernel/refs.js');
+  await load_script('src/kernel/sysctl.js');
+  await load_script('src/kernel/karw.js');
+  await load_script('src/kernel/proc.js');
 
   version.init();
+  diag.fingerprint('main');
 
   switch (version.console) {
     case 4:
-      await load_script('src/ps4/impl.js');
+      await load_script('src/platform/ps4/impl.js');
       break;
     case 5:
-      await load_script('src/ps5/impl.js');
+      await load_script('src/platform/ps5/impl.js');
       break;
     default:
       throw new Error(`Unsupported console ${version.console}`);
   }
 
   await load_script('src/userland.js');
+
+  diag.checkpoint('INIT', 'userland loaded');
+
   await userland_main();
 
+  diag.checkpoint('INIT', 'userland ready');
+
   await load_script('src/kernel.js');
+
+  diag.checkpoint('INIT', 'kernel loaded');
+
   await kernel_main();
 }
 
