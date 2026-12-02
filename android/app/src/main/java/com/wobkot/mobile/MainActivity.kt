@@ -10,7 +10,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.format.Formatter
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +27,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var payloadManager: PayloadManager
 
     private var pendingStartConfig: Pair<Int, Boolean>? = null
-    private var pendingPayloadSlot: PayloadSlot? = null
     private var lastQrUrl: String? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -38,32 +36,6 @@ class MainActivity : AppCompatActivity() {
         pendingStartConfig?.let { (port, useHttps) ->
             pendingStartConfig = null
             HostForegroundService.start(this, port, useHttps)
-        }
-    }
-
-    private val payloadPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        val slot = pendingPayloadSlot
-        pendingPayloadSlot = null
-        if (slot == null || uri == null) return@registerForActivityResult
-
-        try {
-            val status = payloadManager.importFromUri(slot, uri)
-            val name = status.fileName ?: slot.localFileName
-            ServerState.appendLog("Custom payload set for ${slot.displayTitle}: $name (${status.sizeBytes} B)")
-            Toast.makeText(
-                this,
-                getString(R.string.toast_payload_updated, slot.displayTitle, name),
-                Toast.LENGTH_SHORT
-            ).show()
-            renderPayloadStatuses()
-        } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                getString(R.string.toast_payload_error, e.message ?: "unknown error"),
-                Toast.LENGTH_LONG
-            ).show()
         }
     }
 
@@ -77,14 +49,18 @@ class MainActivity : AppCompatActivity() {
 
         loadPreferences()
         setupListeners()
-        renderPayloadStatuses()
         observeServerState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderPayloadSummary()
     }
 
     private fun loadPreferences() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val savedPort = prefs.getInt(KEY_PORT, ServerUiState.DEFAULT_PORT)
-        val savedHttps = prefs.getBoolean(KEY_USE_HTTPS, true)
+        val savedHttps = prefs.getBoolean(KEY_USE_HTTPS, false)
 
         binding.etPort.setText(savedPort.toString())
         binding.switchHttps.isChecked = savedHttps
@@ -121,7 +97,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnCopyUrl.setOnClickListener {
             val url = ServerState.state.value.primaryUrl?.url ?: return@setOnClickListener
-            copyToClipboard(url)
+            copyToClipboard("Wobkot URL", url, getString(R.string.toast_url_copied, url))
         }
 
         binding.btnOpenUrl.setOnClickListener {
@@ -133,71 +109,31 @@ class MainActivity : AppCompatActivity() {
             ServerState.refreshUrls()
         }
 
+        binding.btnManagePayloads.setOnClickListener {
+            startActivity(Intent(this, PayloadsActivity::class.java))
+        }
+
+        binding.btnCopyLogs.setOnClickListener {
+            val logs = ServerState.state.value.logs
+            if (logs.isEmpty()) return@setOnClickListener
+            copyToClipboard(
+                label = "Wobkot Logs",
+                text = logs.joinToString("\n"),
+                toastMessage = getString(R.string.toast_logs_copied)
+            )
+        }
+
         binding.btnClearLogs.setOnClickListener {
             ServerState.clearLogs()
         }
-
-        // Custom payload pickers & resets
-        binding.btnPickPs4Payload.setOnClickListener { launchPayloadPicker(PayloadSlot.PS4_PAYLOAD) }
-        binding.btnResetPs4Payload.setOnClickListener { resetPayloadSlot(PayloadSlot.PS4_PAYLOAD) }
-
-        binding.btnPickPs5Elf.setOnClickListener { launchPayloadPicker(PayloadSlot.PS5_ELFLDR) }
-        binding.btnResetPs5Elf.setOnClickListener { resetPayloadSlot(PayloadSlot.PS5_ELFLDR) }
-
-        binding.btnPickPs5Kexp.setOnClickListener { launchPayloadPicker(PayloadSlot.PS5_KEXP) }
-        binding.btnResetPs5Kexp.setOnClickListener { resetPayloadSlot(PayloadSlot.PS5_KEXP) }
     }
 
-    private fun launchPayloadPicker(slot: PayloadSlot) {
-        pendingPayloadSlot = slot
-        payloadPickerLauncher.launch(arrayOf("*/*"))
-    }
-
-    private fun resetPayloadSlot(slot: PayloadSlot) {
-        payloadManager.reset(slot)
-        ServerState.appendLog("Reset ${slot.displayTitle} to built-in payload")
-        Toast.makeText(
-            this,
-            getString(R.string.toast_payload_reset, slot.displayTitle),
-            Toast.LENGTH_SHORT
-        ).show()
-        renderPayloadStatuses()
-    }
-
-    private fun renderPayloadStatuses() {
-        bindPayloadRow(
-            status = payloadManager.getStatus(PayloadSlot.PS4_PAYLOAD),
-            statusView = binding.tvPs4PayloadStatus,
-            resetButton = binding.btnResetPs4Payload
-        )
-        bindPayloadRow(
-            status = payloadManager.getStatus(PayloadSlot.PS5_ELFLDR),
-            statusView = binding.tvPs5ElfStatus,
-            resetButton = binding.btnResetPs5Elf
-        )
-        bindPayloadRow(
-            status = payloadManager.getStatus(PayloadSlot.PS5_KEXP),
-            statusView = binding.tvPs5KexpStatus,
-            resetButton = binding.btnResetPs5Kexp
-        )
-    }
-
-    private fun bindPayloadRow(
-        status: PayloadSlotStatus,
-        statusView: android.widget.TextView,
-        resetButton: View
-    ) {
-        if (status.isCustom) {
-            val formattedSize = Formatter.formatShortFileSize(this, status.sizeBytes)
-            statusView.text = getString(
-                R.string.payload_status_custom,
-                status.fileName ?: status.slot.localFileName,
-                formattedSize
-            )
-            resetButton.isEnabled = true
+    private fun renderPayloadSummary() {
+        val customCount = PayloadSlot.entries.count { payloadManager.getStatus(it).isCustom }
+        binding.tvPayloadSummary.text = if (customCount == 0) {
+            getString(R.string.payload_summary_builtin)
         } else {
-            statusView.text = getString(R.string.payload_status_builtin)
-            resetButton.isEnabled = false
+            getString(R.string.payload_summary_custom, customCount)
         }
     }
 
@@ -291,17 +227,19 @@ class MainActivity : AppCompatActivity() {
             lastQrUrl = null
         }
 
-        binding.tvLogs.text = if (state.logs.isEmpty()) {
-            getString(R.string.log_empty)
-        } else {
+        val hasLogs = state.logs.isNotEmpty()
+        binding.btnCopyLogs.isEnabled = hasLogs
+        binding.tvLogs.text = if (hasLogs) {
             state.logs.joinToString("\n")
+        } else {
+            getString(R.string.log_empty)
         }
     }
 
-    private fun copyToClipboard(url: String) {
+    private fun copyToClipboard(label: String, text: String, toastMessage: String) {
         val clipboard = getSystemService(ClipboardManager::class.java)
-        clipboard.setPrimaryClip(ClipData.newPlainText("Wobkot URL", url))
-        Toast.makeText(this, getString(R.string.toast_url_copied, url), Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
     }
 
     private fun openInBrowser(url: String) {

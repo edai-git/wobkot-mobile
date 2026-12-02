@@ -29,7 +29,7 @@ class HostForegroundService : Service() {
 
             ACTION_START -> {
                 val port = intent.getIntExtra(EXTRA_PORT, ServerUiState.DEFAULT_PORT)
-                val useHttps = intent.getBooleanExtra(EXTRA_USE_HTTPS, true)
+                val useHttps = intent.getBooleanExtra(EXTRA_USE_HTTPS, false)
                 startServer(port, useHttps)
                 return START_STICKY
             }

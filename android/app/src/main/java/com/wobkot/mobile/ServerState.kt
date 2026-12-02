@@ -16,7 +16,7 @@ data class ServerUrlEntry(
 data class ServerUiState(
     val isRunning: Boolean = false,
     val port: Int = DEFAULT_PORT,
-    val useHttps: Boolean = true,
+    val useHttps: Boolean = false,
     val buildId: String = "",
     val urls: List<ServerUrlEntry> = emptyList(),
     val lastError: String? = null,

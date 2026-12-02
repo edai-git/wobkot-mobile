@@ -21,7 +21,12 @@
     <string name="qr_content_desc">QR code for server URL</string>
     <string name="qr_caption">Scan QR to open URL</string>
 
-    <string name="section_payloads">Custom Payloads (Optional)</string>
+    <string name="section_payloads">Custom Payloads</string>
+    <string name="title_custom_payloads">Custom Payloads</string>
+    <string name="payloads_page_desc">Override built-in payloads from phone storage without rebuilding the APK. Changes apply immediately.</string>
+    <string name="payload_summary_builtin">All built-in (embedded)</string>
+    <string name="payload_summary_custom">%1$d custom active</string>
+    <string name="btn_manage">Manage</string>
     <string name="payload_ps4_label">PS4 payload.bin</string>
     <string name="payload_ps5_elf_label">PS5 elfldr.elf</string>
     <string name="payload_ps5_kexp_label">PS5 kexp.bin</string>
@@ -34,8 +39,10 @@
     <string name="toast_payload_error">Failed to load payload: %1$s</string>
 
     <string name="section_logs">Server Log</string>
+    <string name="btn_copy_logs">Copy</string>
     <string name="btn_clear">Clear</string>
     <string name="log_empty">No logs yet. Tap Start to launch the server.</string>
+    <string name="toast_logs_copied">Server logs copied</string>
 
     <string name="error_invalid_port">Port must be between 1024 and 65535</string>
     <string name="toast_url_copied">Copied: %1$s</string>
