@@ -1,3 +1,20 @@
 src/ps4/payload.bin
 src/ps5/elfldr.elf
 src/ps5/kexp.bin
+plan/
+
+# Android & Docker build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+dist/
+
+# Android & Docker build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+dist/

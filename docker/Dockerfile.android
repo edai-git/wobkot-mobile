@@ -1,0 +1,43 @@
+FROM eclipse-temurin:17-jdk-jammy
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+ENV ANDROID_HOME=/opt/android-sdk
+ENV GRADLE_VERSION=8.7
+ENV GRADLE_HOME=/opt/gradle/gradle-${GRADLE_VERSION}
+ENV PATH=${GRADLE_HOME}/bin:${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools:${PATH}
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    openssl \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Gradle
+RUN mkdir -p /opt/gradle \
+    && curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip \
+    && unzip -q /tmp/gradle.zip -d /opt/gradle \
+    && rm -f /tmp/gradle.zip
+
+# Install Android Command-Line Tools
+RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" \
+    && curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip \
+    && unzip -q /tmp/cmdline-tools.zip -d "${ANDROID_SDK_ROOT}/cmdline-tools" \
+    && mv "${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools" "${ANDROID_SDK_ROOT}/cmdline-tools/latest" \
+    && rm -f /tmp/cmdline-tools.zip
+
+# Accept licenses and install required Android SDK packages
+RUN yes | sdkmanager --licenses > /dev/null \
+    && sdkmanager \
+       "platform-tools" \
+       "platforms;android-34" \
+       "build-tools;34.0.0"
+
+# Allow git commands on mounted Windows/Linux workspace
+RUN git config --global --add safe.directory /workspace
+
+WORKDIR /workspace
+
+CMD ["bash", "-c", "tr -d '\\r' < /workspace/docker/build-apk.sh > /tmp/build-apk.sh && bash /tmp/build-apk.sh"]

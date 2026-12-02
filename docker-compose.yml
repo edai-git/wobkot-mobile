@@ -1,0 +1,12 @@
+services:
+  android-builder:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.android
+    image: wobkot-android-builder:latest
+    volumes:
+      - .:/workspace
+      - wobkot-gradle-cache:/root/.gradle
+
+volumes:
+  wobkot-gradle-cache:
