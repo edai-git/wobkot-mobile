@@ -244,32 +244,6 @@
                     android:textIsSelectable="true"
                     android:textSize="12sp"
                     android:visibility="gone" />
-
-                <LinearLayout
-                    android:id="@+id/qrContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <ImageView
-                        android:id="@+id/ivQrCode"
-                        android:layout_width="180dp"
-                        android:layout_height="180dp"
-                        android:background="@android:color/white"
-                        android:contentDescription="@string/qr_content_desc"
-                        android:padding="6dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:alpha="0.7"
-                        android:text="@string/qr_caption"
-                        android:textSize="12sp" />
-                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

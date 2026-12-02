@@ -27,7 +27,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var payloadManager: PayloadManager
 
     private var pendingStartConfig: Pair<Int, Boolean>? = null
-    private var lastQrUrl: String? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -213,17 +212,6 @@ class MainActivity : AppCompatActivity() {
             } else {
                 binding.tvOtherUrls.visibility = View.GONE
             }
-
-            if (lastQrUrl != primary.url) {
-                lastQrUrl = primary.url
-                val bmp = QrCodeGenerator.generate(primary.url, 512)
-                if (bmp != null) {
-                    binding.ivQrCode.setImageBitmap(bmp)
-                    binding.qrContainer.visibility = View.VISIBLE
-                } else {
-                    binding.qrContainer.visibility = View.GONE
-                }
-            }
         } else {
             binding.tvUrlLabel.visibility = View.GONE
             binding.tvPrimaryUrl.text = getString(R.string.link_placeholder)
@@ -231,8 +219,6 @@ class MainActivity : AppCompatActivity() {
             binding.btnOpenUrl.isEnabled = false
             binding.btnRefreshIp.isEnabled = false
             binding.tvOtherUrls.visibility = View.GONE
-            binding.qrContainer.visibility = View.GONE
-            lastQrUrl = null
         }
 
         val hasLogs = state.logs.isNotEmpty()

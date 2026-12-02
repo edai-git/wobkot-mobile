@@ -12,7 +12,7 @@ Updated userland to use newer JSC bugs, packaged with a standalone **Android Hos
 - **Standalone local web host** on Android 11+ (API 30–34) — no PC required, works over Wi-Fi or Android Mobile Hotspot.
 - **Start / Stop** controls backed by an Android Foreground Service so the server stays alive in the background or with the screen off.
 - **Configurable Port** (default `8080`, range `1024–65535`) and **HTTP / HTTPS toggle** (HTTP by default; optional TLS using `localhost.pem`).
-- **Active URL panel** with **Copy**, **Open**, **Refresh IP**, multi-interface detection (Hotspot & Wi-Fi), and **QR Code**.
+- **Active URL panel** with **Copy**, **Open**, **Refresh IP**, and multi-interface detection (Hotspot & Wi-Fi).
 - **Server Log console** with **Copy** and **Clear** buttons.
 - **Custom Payloads page** (SAF document picker) to override `src/ps4/payload.bin`, `src/ps5/elfldr.elf`, or `src/ps5/kexp.bin` from phone storage without rebuilding the APK, plus one-tap **Reset** to built-in payloads.
 - **Offline AppCache (`/cache.manifest`)** so PS4/PS5 can cache the exploit and payloads once and reopen offline without staying connected to the host.

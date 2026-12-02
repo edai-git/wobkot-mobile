@@ -18,8 +18,6 @@
     <string name="btn_open">Open</string>
     <string name="btn_refresh_ip">Refresh IP</string>
     <string name="other_urls_prefix">Other interfaces:\n%1$s</string>
-    <string name="qr_content_desc">QR code for server URL</string>
-    <string name="qr_caption">Scan QR to open URL</string>
 
     <string name="section_payloads">Custom Payloads</string>
     <string name="title_custom_payloads">Custom Payloads</string>
